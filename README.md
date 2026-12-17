@@ -6,7 +6,7 @@ Autor: Carlos Eduardo Mota
 
 A imagem é construída sobre a imagem GDAL do SGB (`docker.io/ndscprm/gdal`) e inclui:
 
-- MapServer 8.6.6 (WMS, WFS, WCS e OGC API; entradas Oracle Spatial, PostGIS, OGR/GDAL, Shapefile e FlatGeobuf);
+- MapServer 8.6.7 (WMS, WFS, WCS e OGC API; entradas Oracle Spatial, PostGIS, OGR/GDAL, Shapefile e FlatGeobuf);
 - GDAL 3.12 com os drivers da imagem base (OCI, PostGIS, GeoPackage, Parquet/Arrow, OpenFileGDB, KML, Elasticsearch e serviços OGC);
 - Oracle Instant Client 19 (basiclite);
 - PROJ 9.6 e GEOS 3.13 (Debian 13 "trixie").
@@ -21,7 +21,7 @@ A imagem fala **FastCGI na porta 8080**, não HTTP. Coloque na frente um servido
 docker network create mapserver
 docker run -d --name mapserver --network mapserver \
   -v /caminho/dos/mapfiles:/var/lib/mapserver:ro \
-  docker.io/ndscprm/mapserver:8.6.6
+  docker.io/ndscprm/mapserver:8.6.7
 # o servidor web, na mesma rede, aponta para mapserver:8080
 ```
 
@@ -69,7 +69,7 @@ Monte seus mapfiles e dados em `/var/lib/mapserver` (veja [Seus mapfiles](#seus-
 Os valores do bloco `ENV` do `mapserver.conf` **têm prioridade sobre as variáveis de ambiente do container**. Para mudar o padrão de caminhos, criar aliases (`MAPS`) ou definir outras opções, monte o seu próprio arquivo:
 
 ```bash
-docker run ... -v ./mapserver.conf:/opt/geosgb/etc/mapserver.conf:ro docker.io/ndscprm/mapserver:8.6.6
+docker run ... -v ./mapserver.conf:/opt/geosgb/etc/mapserver.conf:ro docker.io/ndscprm/mapserver:8.6.7
 ```
 
 Parta do arquivo da imagem e mantenha as opções fixadas contra parâmetros FastCGI. Nas expressões regulares, o leitor do `mapserver.conf` converte `\\` em `\` e mantém uma `\` seguida de outro caractere. Como o MapServer usa PCRE2, onde `[/\]` é uma classe não fechada, escreva `\\\\` para uma barra invertida dentro de `[...]` (como no `MS_MAP_BAD_PATTERN` da imagem) e `\.` para um ponto literal. Um padrão inválido não dá erro na inicialização: todo pedido com `map=` passa a falhar com `fails to validate`.
@@ -106,7 +106,7 @@ Monte um volume, ConfigMap ou Secret sobre o diretório **inteiro** `/var/lib/ma
 Com Docker ou Compose:
 
 ```bash
-docker run ... -v ./mapserver:/var/lib/mapserver:ro docker.io/ndscprm/mapserver:8.6.6
+docker run ... -v ./mapserver:/var/lib/mapserver:ro docker.io/ndscprm/mapserver:8.6.7
 ```
 
 No Kubernetes:
@@ -121,7 +121,7 @@ ConfigMaps e Secrets são sempre montados somente leitura. Para juntar mais de u
 spec:
   containers:
     - name: mapserver
-      image: docker.io/ndscprm/mapserver:8.6.6
+      image: docker.io/ndscprm/mapserver:8.6.7
       securityContext:
         readOnlyRootFilesystem: true
         allowPrivilegeEscalation: false
@@ -162,7 +162,7 @@ O `mapserver.conf` pode ir no mesmo volume, ConfigMap ou Secret dos mapfiles, ap
 ```bash
 docker run ... -v ./mapserver:/var/lib/mapserver:ro \
   -e MAPSERVER_CONFIG_FILE=/var/lib/mapserver/mapserver.conf \
-  docker.io/ndscprm/mapserver:8.6.6
+  docker.io/ndscprm/mapserver:8.6.7
 ```
 
 No Kubernetes, é uma variável `env` do container: `name: MAPSERVER_CONFIG_FILE`, `value: /var/lib/mapserver/mapserver.conf`.
@@ -268,7 +268,7 @@ O Docker e o Compose **não reiniciam** containers `unhealthy`. Um worker que mo
 - **Podman:**
   ```sh
   podman run -d --health-cmd healthcheck --health-interval 30s \
-    --health-start-period 15s --health-on-failure restart ndscprm/mapserver:8.6.6
+    --health-start-period 15s --health-on-failure restart ndscprm/mapserver:8.6.7
   ```
   No Quadlet (`.container`):
   ```ini
@@ -305,7 +305,7 @@ O Docker e o Compose **não reiniciam** containers `unhealthy`. Um worker que mo
 A imagem traz o cliente `cgi-fcgi`, então dá para fazer um pedido FastCGI de dentro do container:
 
 ```bash
-docker run -d --name ms docker.io/ndscprm/mapserver:8.6.6
+docker run -d --name ms docker.io/ndscprm/mapserver:8.6.7
 docker exec ms env -i REQUEST_METHOD=GET SCRIPT_NAME=/mapserver \
   QUERY_STRING="map=DEFAULT&SERVICE=WMS&REQUEST=GetCapabilities" \
   cgi-fcgi -bind -connect 127.0.0.1:8080
@@ -320,7 +320,7 @@ São publicadas três tags por versão:
 - `ndscprm/mapserver:<versão>-py<python>-mapscript`: o mesmo servidor FastCGI, com Python e o Python MapScript (veja abaixo);
 - `ndscprm/mapserver:<versão>-py<python>-devel`: imagem de desenvolvimento, para depurar ou compilar código que dependa do MapServer.
 
-Essas tags são móveis: cada build as atualiza. Cada build também cria tags datadas, que nunca são sobrescritas, para fixar uma versão ou voltar a uma anterior: `<versão>-<AAAAMMDD>`, `<versão>-py<python>-mapscript-<AAAAMMDD>` e `<versão>-py<python>-devel-<AAAAMMDD>` (ex.: `8.6.6-20261026`; um segundo build no mesmo dia recebe `.2`, `.3`...). As imagens publicadas têm attestations de SBOM e de provenance (`docker buildx imagetools inspect docker.io/ndscprm/mapserver:8.6.6 --format '{{ json .SBOM }}'`).
+Essas tags são móveis: cada build as atualiza. Cada build também cria tags datadas, que nunca são sobrescritas, para fixar uma versão ou voltar a uma anterior: `<versão>-<AAAAMMDD>`, `<versão>-py<python>-mapscript-<AAAAMMDD>` e `<versão>-py<python>-devel-<AAAAMMDD>` (ex.: `8.6.7-20261026`; um segundo build no mesmo dia recebe `.2`, `.3`...). As imagens publicadas têm attestations de SBOM e de provenance (`docker buildx imagetools inspect docker.io/ndscprm/mapserver:8.6.7 --format '{{ json .SBOM }}'`).
 
 Para conferir uma imagem construída localmente com o mesmo teste do CI: `sh .github/scripts/smoke-test.sh <imagem>` (com Podman: `DOCKER=podman sh .github/scripts/smoke-test.sh <imagem>`). Na `-py<python>-mapscript`, rode também `sh .github/scripts/mapscript-test.sh <imagem>`.
 
@@ -330,7 +330,7 @@ A imagem `-devel` também roda o MapServer como FastCGI, com o mesmo `start.sh`,
 # porta publicada só no host local, para depuração (veja Porta FastCGI)
 docker run -d --name mapserver-devel -p 127.0.0.1:8080:8080 \
   --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
-  docker.io/ndscprm/mapserver:8.6.6-py3.12-devel /start.sh
+  docker.io/ndscprm/mapserver:8.6.7-py3.12-devel /start.sh
 # depurar o worker com gdb (a imagem base não traz o gdb: instale na hora, como root)
 docker exec -u 0 mapserver-devel sh -c 'apt-get update && apt-get install -y gdb'
 docker exec -it mapserver-devel sh -c 'gdb -p $(pgrep -f "^/opt/geosgb/bin/mapserv")'
@@ -342,17 +342,17 @@ As duas tags são multiplataforma (`linux/amd64` e `linux/arm64`). O Docker esco
 
 ```bash
 # imagem final (FastCGI)
-docker build -t docker.io/ndscprm/mapserver:8.6.6 .
+docker build -t docker.io/ndscprm/mapserver:8.6.7 .
 # imagem final com Python MapScript (base ndscprm/gdal com Python)
-docker build --target release-mapscript -t mapserver:8.6.6-py3.12-mapscript .
+docker build --target release-mapscript -t mapserver:8.6.7-py3.12-mapscript .
 # imagem de desenvolvimento: toolchain, headers e código-fonte do GDAL e do MapServer, com o MapScript no venv
-docker build --target build -t docker.io/ndscprm/mapserver:8.6.6-py3.12-devel .
+docker build --target build -t docker.io/ndscprm/mapserver:8.6.7-py3.12-devel .
 # sobre um build fixo da imagem base (tags datadas, opcionalmente com o digest), como no CI
 docker build \
     --build-arg GDAL_IMAGE_DEVEL=docker.io/ndscprm/gdal:3.12.4-py3.12-devel-20261026 \
     --build-arg GDAL_IMAGE_PY=docker.io/ndscprm/gdal:3.12.4-py3.12-20261026 \
     --build-arg GDAL_IMAGE_NOPY=docker.io/ndscprm/gdal:3.12.4-nopy-20261026 \
-    -t docker.io/ndscprm/mapserver:8.6.6 .
+    -t docker.io/ndscprm/mapserver:8.6.7 .
 ```
 
 ### Python MapScript (`release-mapscript`)
@@ -362,13 +362,13 @@ O estágio `release-mapscript` tem o mesmo servidor FastCGI da imagem final, sob
 Como o `HOME` (`/var/lib/mapserver`) é somente leitura, a imagem aponta o `XDG_CACHE_HOME` para um diretório novo no `/tmp` ao iniciar, então o pip e outras ferramentas que usam esse cache funcionam sem aviso. Um `-e XDG_CACHE_HOME=...` próprio é mantido. Isso não vale para comandos rodados com `docker exec`, que não passam pelo entrypoint. Ferramentas que gravam em `~/.config` precisam de um diretório próprio (ex.: `MPLCONFIGDIR=/tmp/matplotlib`). No build de uma imagem derivada, como root, não há essa restrição.
 
 ```bash
-docker run --rm docker.io/ndscprm/mapserver:8.6.6-py3.12-mapscript python -c "import mapscript; print(mapscript.msGetVersion())"
+docker run --rm docker.io/ndscprm/mapserver:8.6.7-py3.12-mapscript python -c "import mapscript; print(mapscript.msGetVersion())"
 ```
 
 O arquivo `/opt/geosgb/share/mapserver/constraints.txt` lista as versões de todos os pacotes do venv (os da imagem base, como GDAL, numpy e pyarrow, e o `mapscript`). Numa imagem derivada, use-o para que nenhuma instalação os troque:
 
 ```dockerfile
-FROM docker.io/ndscprm/mapserver:8.6.6-py3.12-mapscript
+FROM docker.io/ndscprm/mapserver:8.6.7-py3.12-mapscript
 RUN pip install --no-cache-dir -c /opt/geosgb/share/mapserver/constraints.txt minha-dependencia
 ```
 
@@ -381,8 +381,8 @@ A `-devel` também tem o MapScript no venv e guarda o wheel em `/wheels` (`mapsc
 | `GDAL_IMAGE_DEVEL` | `docker.io/ndscprm/gdal:3.12.4-py3.12-devel` | Imagem base de compilação e da imagem `-devel` |
 | `GDAL_IMAGE_PY` | `docker.io/ndscprm/gdal:3.12.4-py3.12` | Imagem base da `release-mapscript` (com Python) |
 | `GDAL_IMAGE_NOPY` | `docker.io/ndscprm/gdal:3.12.4-nopy` | Imagem base da imagem final (sem Python) |
-| `MAPSERVER_VERSION` | `8.6.6` | Versão do MapServer |
-| `MAPSERVER_SHA256` | SHA256 do `mapserver-8.6.6.tar.gz` | Atualizar junto com `MAPSERVER_VERSION` |
+| `MAPSERVER_VERSION` | `8.6.7` | Versão do MapServer |
+| `MAPSERVER_SHA256` | SHA256 do `mapserver-8.6.7.tar.gz` | Atualizar junto com `MAPSERVER_VERSION` |
 | `MAPSERVER_BUILD_TYPE` | `Release` | `Release` (sem símbolos de debug) ou `RelWithDebInfo` (acrescenta os símbolos à `-devel`, para depurar com o gdb). O código-fonte fica na `-devel` nos dois casos, e a release sai igual |
 | `HARDENING_CFLAGS` / `HARDENING_LDFLAGS` | `-fstack-protector-strong -fstack-clash-protection -D_FORTIFY_SOURCE=3` / `-Wl,-z,relro,-z,now` | Proteções de compilação do MapServer, as mesmas da base `ndscprm/gdal` (o gcc do Debian não as liga por padrão) |
 
@@ -391,8 +391,8 @@ As três imagens base são passadas pelo nome completo e precisam ser do mesmo b
 O código-fonte do MapServer é baixado da release no GitHub e verificado contra `MAPSERVER_SHA256`. Para obter o hash de uma nova versão:
 
 ```bash
-curl -s https://api.github.com/repos/MapServer/MapServer/releases/tags/rel-8-6-6 \
-  | jq -r '.assets[] | select(.name == "mapserver-8.6.6.tar.gz") | .digest'
+curl -s https://api.github.com/repos/MapServer/MapServer/releases/tags/rel-8-6-7 \
+  | jq -r '.assets[] | select(.name == "mapserver-8.6.7.tar.gz") | .digest'
 ```
 
 ## Licença

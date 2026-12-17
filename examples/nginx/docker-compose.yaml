@@ -13,7 +13,7 @@ services:
   # FastCGI on port 8080, reachable only from this Compose network: no ports:
   # here (a client talking FastCGI directly can set MapServer and GDAL options)
   mapserver:
-    image: ${MAPSERVER_IMAGE:-docker.io/ndscprm/mapserver:8.6.6}
+    image: ${MAPSERVER_IMAGE:-docker.io/ndscprm/mapserver:8.6.7}
     read_only: true
     # /tmp: nss_wrapper passwd entry for the image UID and the error log FIFO
     tmpfs:

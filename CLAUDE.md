@@ -44,23 +44,23 @@ As três imagens são passadas pelo nome completo (`ARG GDAL_IMAGE_DEVEL`, `GDAL
 ## Build e teste
 
 ```bash
-docker build -t ndscprm/mapserver:8.6.6 .                     # release (~447 MB: base GDAL -nopy ~427 MB + MapServer)
-docker build --target release-mapscript -t ndscprm/mapserver:8.6.6-py3.12-mapscript .  # com Python MapScript (~620 MB)
-docker build --target build -t ndscprm/mapserver:8.6.6-py3.12-devel . # devel (~2,7 GB, toolchain + fontes + FastCGI)
-docker run --rm ndscprm/mapserver:8.6.6 mapserv -v             # deve listar SUPPORTS=FASTCGI e INPUT=ORACLESPATIAL
+docker build -t ndscprm/mapserver:8.6.7 .                     # release (~447 MB: base GDAL -nopy ~427 MB + MapServer)
+docker build --target release-mapscript -t ndscprm/mapserver:8.6.7-py3.12-mapscript .  # com Python MapScript (~620 MB)
+docker build --target build -t ndscprm/mapserver:8.6.7-py3.12-devel . # devel (~2,7 GB, toolchain + fontes + FastCGI)
+docker run --rm ndscprm/mapserver:8.6.7 mapserv -v             # deve listar SUPPORTS=FASTCGI e INPUT=ORACLESPATIAL
 ```
 
-A release fala **FastCGI na porta 8080**, não HTTP: `curl` direto não funciona. Para testar com HTTP, suba o exemplo (`cd examples/nginx && MAPSERVER_IMAGE=ndscprm/mapserver:8.6.6 docker compose up -d` e `curl 'localhost:8080/mapserver?map=DEFAULT&SERVICE=WMS&REQUEST=GetCapabilities'`). Sem servidor web, use o `cgi-fcgi` que vem na imagem:
+A release fala **FastCGI na porta 8080**, não HTTP: `curl` direto não funciona. Para testar com HTTP, suba o exemplo (`cd examples/nginx && MAPSERVER_IMAGE=ndscprm/mapserver:8.6.7 docker compose up -d` e `curl 'localhost:8080/mapserver?map=DEFAULT&SERVICE=WMS&REQUEST=GetCapabilities'`). Sem servidor web, use o `cgi-fcgi` que vem na imagem:
 
 ```bash
-docker run -d --name ms ndscprm/mapserver:8.6.6
+docker run -d --name ms ndscprm/mapserver:8.6.7
 docker exec ms env -i REQUEST_METHOD=GET SCRIPT_NAME=/mapserver \
   QUERY_STRING="map=DEFAULT&SERVICE=WMS&REQUEST=GetCapabilities" \
   cgi-fcgi -bind -connect 127.0.0.1:8080
 docker exec ms healthcheck && echo healthy
-DOCKER=podman sh .github/scripts/smoke-test.sh ndscprm/mapserver:8.6.6   # o mesmo teste do CI
-DOCKER=podman sh .github/scripts/devel-test.sh ndscprm/mapserver:8.6.6-py3.12-devel   # teste da -devel (hardening)
-DOCKER=podman sh .github/scripts/mapscript-test.sh ndscprm/mapserver:8.6.6-py3.12-mapscript   # MapScript (depois do smoke-test.sh)
+DOCKER=podman sh .github/scripts/smoke-test.sh ndscprm/mapserver:8.6.7   # o mesmo teste do CI
+DOCKER=podman sh .github/scripts/devel-test.sh ndscprm/mapserver:8.6.7-py3.12-devel   # teste da -devel (hardening)
+DOCKER=podman sh .github/scripts/mapscript-test.sh ndscprm/mapserver:8.6.7-py3.12-mapscript   # MapScript (depois do smoke-test.sh)
 ```
 
 Para a OGC API, a rota vem no `PATH_INFO` (ex.: `PATH_INFO=/DEFAULT/ogcapi`). O `default.map` de exemplo publica a camada `countries` como coleção (ex.: `PATH_INFO=/DEFAULT/ogcapi/collections/countries/items`, `QUERY_STRING=f=json&limit=2`). Pegadinhas da OGC API Features que apareceram ao configurá-lo:
@@ -72,7 +72,7 @@ Para a OGC API, a rota vem no `PATH_INFO` (ex.: `PATH_INFO=/DEFAULT/ogcapi`). O 
 
 ## Estágios do Dockerfile
 
-`ARG` globais: `GDAL_IMAGE_DEVEL=docker.io/ndscprm/gdal:3.12.4-py3.12-devel`, `GDAL_IMAGE_PY=docker.io/ndscprm/gdal:3.12.4-py3.12`, `GDAL_IMAGE_NOPY=docker.io/ndscprm/gdal:3.12.4-nopy`, `BASE_DIR=/opt/geosgb`, `MAPSERVER_VERSION=8.6.6` e `MAPSERVER_SHA256`. As imagens base são passadas pelo nome completo: o padrão são as tags móveis, reconstruídas no lugar toda semana pelo gdal-oci, e o CI passa as tags datadas (`<tag>-<AAAAMMDD>`, nunca sobrescritas; `.2`, `.3`... no mesmo dia) com o digest, as três do mesmo build. As tags disponíveis estão em `https://hub.docker.com/v2/repositories/ndscprm/gdal/tags?name=<gdal>-nopy`.
+`ARG` globais: `GDAL_IMAGE_DEVEL=docker.io/ndscprm/gdal:3.12.4-py3.12-devel`, `GDAL_IMAGE_PY=docker.io/ndscprm/gdal:3.12.4-py3.12`, `GDAL_IMAGE_NOPY=docker.io/ndscprm/gdal:3.12.4-nopy`, `BASE_DIR=/opt/geosgb`, `MAPSERVER_VERSION=8.6.7` e `MAPSERVER_SHA256`. As imagens base são passadas pelo nome completo: o padrão são as tags móveis, reconstruídas no lugar toda semana pelo gdal-oci, e o CI passa as tags datadas (`<tag>-<AAAAMMDD>`, nunca sobrescritas; `.2`, `.3`... no mesmo dia) com o digest, as três do mesmo build. As tags disponíveis estão em `https://hub.docker.com/v2/repositories/ndscprm/gdal/tags?name=<gdal>-nopy`.
 
 ### `compile` (`${GDAL_IMAGE_DEVEL}`)
 - apt: `libfreetype-dev` e `libfcgi-dev`. Os demais headers (libpng, libjpeg, libpq, libxml2, PROJ, GEOS) já vêm da base.
@@ -194,8 +194,8 @@ Para a OGC API, a rota vem no `PATH_INFO` (ex.: `PATH_INFO=/DEFAULT/ogcapi`). O 
 - **MapServer**: ao trocar `MAPSERVER_VERSION`, atualize `MAPSERVER_SHA256`. O MapServer não publica checksums nem assinaturas; o valor vem do `digest` que o GitHub calcula para o asset da release. Confira contra o espelho oficial:
 
   ```bash
-  curl -s https://api.github.com/repos/MapServer/MapServer/releases/tags/rel-8-6-6 | jq -r '.assets[] | select(.name == "mapserver-8.6.6.tar.gz") | .digest'
-  curl -sL https://download.osgeo.org/mapserver/mapserver-8.6.6.tar.gz | sha256sum
+  curl -s https://api.github.com/repos/MapServer/MapServer/releases/tags/rel-8-6-7 | jq -r '.assets[] | select(.name == "mapserver-8.6.7.tar.gz") | .digest'
+  curl -sL https://download.osgeo.org/mapserver/mapserver-8.6.7.tar.gz | sha256sum
   ```
 
 - **GDAL/Python da base**: só os três `ARG GDAL_IMAGE_*`. As três imagens precisam existir e ser do mesmo build do GDAL.
